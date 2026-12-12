@@ -165,15 +165,15 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 	}
 	markdown := body.String()
 	digest := sha256.Sum256([]byte("workspace-import-log\x00" + job.ID + "\x00" + markdown))
-	if _, err := r.ygo.replacePageMarkdown(context.Background(), r.app, pageMarkdownReplacement{
+	// A line for each file, in the steps one change each takes (page_markdown_steps.go).
+	if err := r.ygo.writePageMarkdownInSteps(context.Background(), r.app, pageMarkdownReplacement{
 		PrincipalID: job.Owner, PublicPageID: pageID, MutationID: "workspace-import-log:" + job.ID,
 		Reader: principalMarkdownReader(job.Owner), PrepareInput: principalMarkdownMentionInput(job.Owner),
 		RequestHash: hex.EncodeToString(digest[:]),
 		Authorize: func(tx core.App) (pageAuthorization, error) {
 			return authorizePageBody(tx, job.Owner, pageID, permissionWorkspaceWrite)
 		},
-		Next: func(string) (string, bool, error) { return markdown, true, nil },
-	}); err != nil {
+	}, markdown); err != nil {
 		return err
 	}
 	if zipName != "" {

@@ -38,7 +38,9 @@ type notionMigrationReportLine struct {
 }
 
 // writeNotionMigrationReportPage writes the report's Markdown on its page,
-// keeping what the person changed there; made is a page this write made.
+// keeping what the person changed there; made is a page this write made. A
+// report more than one change takes goes in steps
+// (notion_migration_report_steps.go).
 func (r *durableJobRunner) writeNotionMigrationReportPage(
 	ctx context.Context, job storedJob, migrationID, pageID string, made bool,
 	markdown string, report notionMigrationRunReport,
@@ -50,16 +52,35 @@ func (r *durableJobRunner) writeNotionMigrationReportPage(
 			return err
 		}
 	}
+	key := notionMigrationReportLineKeys(r.app)
+	for _, step := range notionMigrationReportSteps(written, markdown, key) {
+		var err error
+		if written, err = r.writeNotionMigrationReportStep(ctx, job, migrationID, pageID, written, step, report, key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeNotionMigrationReportStep writes a report on its page in one change,
+// merged with what the person changed there since the run wrote written,
+// and gives the run's report as it now stands.
+func (r *durableJobRunner) writeNotionMigrationReportStep(
+	ctx context.Context, job storedJob, migrationID, pageID, written, markdown string,
+	report notionMigrationRunReport, key func(string) string,
+) (string, error) {
 	// Each version of the report is its own change: one written again once the
 	// run stopped or ended, after a check again, or on what it last wrote
 	// (a reading, another, then the first again) goes through after the first.
 	digest := sha256.Sum256([]byte("notion-migration-report\x00" + job.ID + "\x00" + notionMigrationReportCheck(report) + markdown +
 		"\x00" + written))
-	lines, key := []notionMigrationReportLine{}, notionMigrationReportLineKeys(r.app)
+	lines := []notionMigrationReportLine{}
 	result, err := r.ygo.replacePageMarkdown(ctx, r.app, pageMarkdownReplacement{
 		PrincipalID: job.Owner, PublicPageID: pageID, MutationID: "notion-migration-report:" + job.ID + ":" + hex.EncodeToString(digest[:6]),
 		Reader: principalMarkdownReader(job.Owner), PrepareInput: principalMarkdownMentionInput(job.Owner),
-		RequestHash: hex.EncodeToString(digest[:]),
+		// The page isn't read back after each step: the run keeps its report
+		// from the lines it merged.
+		RequestHash: hex.EncodeToString(digest[:]), AfterUnread: true,
 		Authorize: func(tx core.App) (pageAuthorization, error) {
 			return authorizePageBody(tx, job.Owner, pageID, permissionWorkspaceWrite)
 		},
@@ -74,12 +95,18 @@ func (r *durableJobRunner) writeNotionMigrationReportPage(
 			return strings.Join(page, "\n"), true, nil
 		},
 	})
-	if err != nil || result.Receipt.Duplicate {
-		return err
+	if err != nil {
+		return written, err
+	}
+	// A change written before whose report wasn't kept — the run stopped
+	// between the two — is that report, as written.
+	runs := markdown
+	if !result.Receipt.Duplicate {
+		runs = notionMigrationReportRuns(lines)
 	}
 	_, err = r.app.DB().NewQuery(`UPDATE {{leafen_notion_migrations}} SET [[report_markdown]]={:markdown} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"markdown": notionMigrationReportRuns(lines), "id": migrationID}).Execute()
-	return err
+		Bind(dbx.Params{"markdown": runs, "id": migrationID}).Execute()
+	return runs, err
 }
 
 // notionMigrationReportRuns is the run's own report after a write: its
@@ -126,12 +153,13 @@ func (span notionMigrationReportSpan) where(keep func(string) bool) notionMigrat
 
 // mergeNotionMigrationReport is the next report on a page that holds
 // current, where the run last wrote written: three ways, line by line, each
-// line by what key says it says.
+// line by what key says it says. A line the page holds that says what the
+// new report's says stays as the page holds it (notionMigrationReportAsHeld).
 func mergeNotionMigrationReport(written, current, next string, key func(string) string) []notionMigrationReportLine {
-	after := newNotionMigrationReportSpan(next, key)
+	after, now := newNotionMigrationReportSpan(next, key), newNotionMigrationReportSpan(current, key)
 	whole := func() []notionMigrationReportLine {
 		lines := []notionMigrationReportLine{}
-		for _, text := range after.texts {
+		for _, text := range notionMigrationReportAsHeld(after, now).texts {
 			lines = append(lines, notionMigrationReportLine{text: text})
 		}
 		return lines
@@ -139,7 +167,7 @@ func mergeNotionMigrationReport(written, current, next string, key func(string) 
 	if written == "" {
 		return whole()
 	}
-	base, now := newNotionMigrationReportSpan(written, key), newNotionMigrationReportSpan(current, key)
+	base := newNotionMigrationReportSpan(written, key)
 	if slices.Equal(now.keys, base.keys) || slices.ContainsFunc(now.keys, notionMigrationReportTitleAsWords) {
 		return whole()
 	}
@@ -147,8 +175,8 @@ func mergeNotionMigrationReport(written, current, next string, key func(string) 
 	toAfter, _ := lineMatches(base.keys, after.keys)
 	merged := []notionMigrationReportLine{}
 	lastBase, lastNow, lastAfter := -1, -1, -1
-	// The lines all three hold alike hold the rest in place, as the new
-	// report writes them.
+	// The lines all three hold alike hold the rest in place, as the page
+	// holds them.
 	for index := 0; index <= len(base.keys); index++ {
 		atNow, atAfter := len(now.keys), len(after.keys)
 		if index < len(base.keys) {
@@ -159,11 +187,32 @@ func mergeNotionMigrationReport(written, current, next string, key func(string) 
 		merged = append(merged, notionMigrationReportBetween(
 			base.slice(lastBase+1, index), now.slice(lastNow+1, atNow), after.slice(lastAfter+1, atAfter))...)
 		if index < len(base.keys) {
-			merged = append(merged, notionMigrationReportLine{text: after.texts[atAfter]})
+			merged = append(merged, notionMigrationReportLine{text: now.texts[atNow]})
 		}
 		lastBase, lastNow, lastAfter = index, atNow, atAfter
 	}
 	return merged
+}
+
+// notionMigrationReportAsHeld is the new report's lines with each that the
+// page holds alike as the page holds it. The run writes a mention as
+// <mention-page url="ID"/> and a toggle as <details>, the page reads them
+// back as <mention url="/p/ID">title</mention> and <toggle>: written in the
+// run's form, every such line the report kept was a change of its block
+// again, on each write, and on a large report those alone came past what
+// one change takes. As the page holds them, they change nothing.
+func notionMigrationReportAsHeld(next, current notionMigrationReportSpan) notionMigrationReportSpan {
+	if len(current.keys) == 0 || len(next.keys) == 0 {
+		return next
+	}
+	held := notionMigrationReportSpan{texts: slices.Clone(next.texts), keys: next.keys}
+	toNext, _ := lineMatches(current.keys, next.keys)
+	for index, at := range toNext {
+		if at >= 0 {
+			held.texts[at] = current.texts[index]
+		}
+	}
+	return held
 }
 
 // notionMigrationReportBetween is what goes between two lines all three
@@ -194,7 +243,7 @@ func notionMigrationReportBetween(written, current, next notionMigrationReportSp
 	personsOnly := !slices.ContainsFunc(current.keys, func(key string) bool { return runs[key] })
 	switch {
 	case slices.Equal(current.keys, written.keys):
-		return lines(next, never, never)
+		return lines(notionMigrationReportAsHeld(next, current), never, never)
 	case slices.Equal(current.keys, next.keys):
 		return lines(current, never, never)
 	case len(written.keys) == 0:
@@ -209,7 +258,7 @@ func notionMigrationReportBetween(written, current, next notionMigrationReportSp
 		if !runs[key] {
 			merged = append(merged, notionMigrationReportLine{text: current.texts[index], person: true})
 		} else if !placed {
-			merged, placed = append(merged, lines(next, never, takenAway)...), true
+			merged, placed = append(merged, lines(notionMigrationReportAsHeld(next, current), never, takenAway)...), true
 		}
 	}
 	return merged
